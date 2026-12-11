@@ -6,7 +6,7 @@ const path = require("node:path");
 const { createAppServer } = require("../server");
 const { createSbom } = require("../scripts/generate-sbom");
 const { mapAuditFindings, scanRepository, scanSource } = require("../scripts/security-scan");
-const { checkWebsite, formatHttpsRequestError, isPublicIp, resolvePublicAddress } = require("../scripts/website-check");
+const { checkWebsite, formatHttpsRequestError, isPublicIp, makePinnedLookup, resolvePublicAddress } = require("../scripts/website-check");
 
 async function withServer(run, options = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "sentinel-test-"));
@@ -175,6 +175,19 @@ test("website check reports actionable HTTPS connection failure reasons", () => 
 
   const networkError = formatHttpsRequestError({ code: "ECONNRESET" });
   assert.match(networkError.message, /proxy or firewall/);
+});
+
+test("pinned DNS lookup supports Node's single-address and all-address callback formats", () => {
+  const lookup = makePinnedLookup({ address: "93.184.216.34", family: 4 });
+  lookup("example.com", { all: true }, (error, addresses) => {
+    assert.equal(error, null);
+    assert.deepEqual(addresses, [{ address: "93.184.216.34", family: 4 }]);
+  });
+  lookup("example.com", {}, (error, address, family) => {
+    assert.equal(error, null);
+    assert.equal(address, "93.184.216.34");
+    assert.equal(family, 4);
+  });
 });
 
 test("website check makes only homepage and robots requests and reports passive observations", async () => {
