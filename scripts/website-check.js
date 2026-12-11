@@ -6,6 +6,30 @@ const REQUEST_TIMEOUT_MS = 5000;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const MAX_LINKS = 5;
 
+function formatHttpsRequestError(error) {
+  if (error.status) return error;
+  const code = typeof error.code === "string" && /^[A-Z0-9_]+$/.test(error.code) ? error.code : "";
+  const reasons = {
+    CERT_HAS_EXPIRED: "The site's TLS certificate has expired.",
+    CERT_SIGNATURE_FAILURE: "The site's TLS certificate signature could not be verified.",
+    DEPTH_ZERO_SELF_SIGNED_CERT: "The site uses a self-signed TLS certificate.",
+    ECONNREFUSED: "The connection was refused on HTTPS port 443.",
+    ECONNRESET: "The connection was reset; a proxy or firewall may be interrupting it.",
+    EHOSTUNREACH: "The target host is unreachable from this machine.",
+    ENETUNREACH: "The network route to the target is unreachable.",
+    ENOTFOUND: "The target hostname could not be resolved.",
+    EAI_AGAIN: "Hostname resolution temporarily failed.",
+    ERR_SSL_WRONG_VERSION_NUMBER: "The host did not complete an HTTPS connection on port 443.",
+    ERR_TLS_CERT_ALTNAME_INVALID: "The TLS certificate does not match the hostname.",
+    SELF_SIGNED_CERT_IN_CHAIN: "The site's TLS certificate chain contains a self-signed certificate.",
+    UNABLE_TO_GET_ISSUER_CERT_LOCALLY: "The TLS certificate issuer is not trusted by this machine.",
+    UNABLE_TO_VERIFY_LEAF_SIGNATURE: "The site's TLS certificate chain could not be verified.",
+    ETIMEDOUT: "The HTTPS connection timed out."
+  };
+  const reason = reasons[code] || "Check HTTPS port 443, network/proxy access, and the site's TLS certificate.";
+  return Object.assign(new Error(`HTTPS request failed${code ? ` (${code})` : ""}: ${reason}`), { status: 502 });
+}
+
 function isPublicIp(address) {
   const family = net.isIP(address);
   if (family === 4) {
@@ -102,7 +126,7 @@ function requestHttpsDocument(url, address) {
       response.on("error", reject);
     });
     request.on("timeout", () => request.destroy(Object.assign(new Error("Target request timed out"), { status: 504 })));
-    request.on("error", (error) => reject(error.status ? error : Object.assign(new Error("HTTPS request failed; verify the host and TLS certificate"), { status: 502 })));
+    request.on("error", (error) => reject(formatHttpsRequestError(error)));
     request.end();
   });
 }
@@ -206,4 +230,4 @@ async function checkWebsite(input, options = {}) {
   };
 }
 
-module.exports = { checkWebsite, isPublicIp, resolvePublicAddress };
+module.exports = { checkWebsite, formatHttpsRequestError, isPublicIp, resolvePublicAddress };
