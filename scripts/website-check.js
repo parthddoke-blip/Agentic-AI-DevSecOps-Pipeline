@@ -87,6 +87,20 @@ async function resolvePublicAddress(hostname) {
   return addresses.find(({ family }) => family === 4) || addresses[0];
 }
 
+function makePinnedLookup(address) {
+  return (_hostname, options, callback) => {
+    if (typeof options === "function") {
+      callback = options;
+      options = {};
+    }
+    if (options?.all) {
+      callback(null, [{ address: address.address, family: address.family }]);
+      return;
+    }
+    callback(null, address.address, address.family);
+  };
+}
+
 function requestHttpsDocument(url, address) {
   return new Promise((resolve, reject) => {
     const hostname = url.hostname.replace(/^\[|\]$/g, "");
@@ -98,7 +112,7 @@ function requestHttpsDocument(url, address) {
       method: "GET",
       headers: { Accept: "text/html,text/plain,*/*", "User-Agent": "Sentinel-Safe-Website-Check/1.0" },
       timeout: REQUEST_TIMEOUT_MS,
-      lookup: (_hostname, _options, callback) => callback(null, address.address, address.family)
+      lookup: makePinnedLookup(address)
     };
     if (!net.isIP(hostname)) options.servername = hostname;
 
@@ -230,4 +244,4 @@ async function checkWebsite(input, options = {}) {
   };
 }
 
-module.exports = { checkWebsite, formatHttpsRequestError, isPublicIp, resolvePublicAddress };
+module.exports = { checkWebsite, formatHttpsRequestError, isPublicIp, makePinnedLookup, resolvePublicAddress };
