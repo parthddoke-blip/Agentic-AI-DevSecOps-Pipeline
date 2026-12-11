@@ -53,7 +53,10 @@ button { color: inherit; }
 .plan-card strong { display: block; font-size: 10px; font-weight: 600; }
 .plan-card p { margin: 4px 0 0; color: #8d899e; font-size: 9px; }
 .plan-meter { height: 4px; margin-top: 10px; border-radius: 8px; background: #393345; grid-column: 1 / 3; overflow: hidden; }
-.plan-meter span { width: 72%; height: 100%; border-radius: 8px; display: block; background: linear-gradient(90deg,#7d63c8,#c5a5ff); }
+.plan-meter span { width: 0; height: 100%; border-radius: 8px; display: block; transition: width .25s ease; background: linear-gradient(90deg,#7d63c8,#c5a5ff); }
+.plan-meter span.good { width: 100%; background: linear-gradient(90deg,#4caa85,#75d7b1); }
+.plan-meter span.watch { width: 65%; }
+.plan-meter span.risk { width: 30%; background: linear-gradient(90deg,#bd745c,#e9a46c); }
 .plan-score { margin-top: 8px; text-align: right; color: #c6b7f4; font: 500 12px var(--mono); }
 .plan-score small { color: #827d91; font-size: 9px; }
 .profile-button { width: 100%; display: flex; align-items: center; gap: 9px; border: 0; background: transparent; padding: 12px 4px 2px; text-align: left; }
@@ -118,6 +121,8 @@ h1 { margin-bottom: 5px; font: 700 25px var(--display); letter-spacing: -.9px; }
 .stat-trend { color: #ac8999; font: 500 8px var(--mono); letter-spacing: .5px; }
 .risk-tag { color: #e8b17a; }
 .risk-tag i { width: 5px; height: 5px; margin-right: 4px; background: #e9b46d; }
+.risk-tag.clear { color: #8cc9b2; }
+.risk-tag.clear i { background: #75cba9; }
 .muted-foot { color: #777f8e; font-size: 9px; }
 .component-foot { color: #9bcbb7; }
 .component-dot { display: inline-block; width: 5px; height: 5px; margin: 0 5px 1px 0; border-radius: 50%; background: #6dc9a3; }

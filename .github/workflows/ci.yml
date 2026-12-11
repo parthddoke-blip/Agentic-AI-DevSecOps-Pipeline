@@ -24,8 +24,8 @@ jobs:
         run: npm ci
       - name: Run tests
         run: npm test
-      - name: Audit production dependencies
-        run: npm audit --omit=dev
+      - name: Run local security checks
+        run: npm run scan
       - name: Generate CycloneDX SBOM
         run: npm run sbom
       - name: Upload SBOM artifact

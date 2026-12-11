@@ -18,7 +18,7 @@
         </a>
         <div class="workspace-label">WORKSPACE</div>
         <button class="repo-switcher" type="button" aria-label="Current repository">
-          <span class="repo-avatar">AC</span><span class="repo-name">acme / storefront<small><i></i> main · local demo</small></span><span class="chevron">⌄</span>
+          <span class="repo-avatar">SC</span><span class="repo-name">Agentic-AI-DevSecOps<small><i></i> main · local repository</small></span><span class="chevron">⌄</span>
         </button>
         <div class="nav-label">SECURITY</div>
         <nav class="navigation" aria-label="Main navigation">
@@ -33,10 +33,10 @@
         </nav>
         <div class="sidebar-bottom">
           <div class="plan-card">
-            <div class="plan-icon">✦</div><div><strong>Security posture</strong><p>Demo environment · data stays local</p></div>
-            <div class="plan-meter"><span></span></div><div class="plan-score">72 <small>/ 100</small></div>
+            <div class="plan-icon">✦</div><div><strong>Finding posture</strong><p>Based on latest local scan</p></div>
+            <div class="plan-meter"><span id="posture-meter-fill"></span></div><div class="plan-score"><span id="posture-score">—</span> <small>/ 100</small></div>
           </div>
-          <button class="profile-button" type="button"><span class="profile-avatar">P</span><span class="profile-copy">Project workspace<small>Local preview</small></span><span class="profile-menu">···</span></button>
+          <button class="profile-button" type="button"><span class="profile-avatar">P</span><span class="profile-copy">Project workspace<small>Local repository</small></span><span class="profile-menu">···</span></button>
         </div>
       </aside>
 
@@ -45,22 +45,22 @@
           <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation">☰</button>
           <div class="breadcrumbs"><span>Workspace</span><b>/</b><strong id="breadcrumb-current">Overview</strong></div>
           <div class="topbar-right">
-            <span class="demo-pill"><i></i> DEMO MODE</span>
+            <span class="demo-pill"><i></i> LOCAL SCAN</span>
             <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh dashboard" title="Refresh dashboard">↻</button>
             <span class="topbar-divider"></span><button class="help-button" type="button" title="All data shown is local demo data">?</button>
           </div>
         </header>
 
         <div class="content-wrap">
-          <div class="demo-notice"><span class="notice-symbol">i</span><span><strong>Local demo workspace</strong> &nbsp;Sample findings and simulated checks. No external scanners, AI service, or deployment is connected.</span><button class="notice-dismiss" id="dismiss-notice" type="button" aria-label="Dismiss notice">×</button></div>
+          <div class="demo-notice"><span class="notice-symbol">i</span><span><strong>Real local checks</strong> &nbsp;Run npm audit and source rules on this repository. npm audit contacts the npm registry; source files stay local. The pipeline view is still a simulation.</span><button class="notice-dismiss" id="dismiss-notice" type="button" aria-label="Dismiss notice">×</button></div>
           <section class="page-section current-page" id="page-overview" data-title="Overview">
             <div class="page-heading">
               <div><div class="eyebrow"><span class="live-dot"></span> SECURITY OVERVIEW <span class="eyebrow-date" id="current-date"></span></div><h1>Good morning, team <span class="wave">✳</span></h1><p class="page-subtitle">A clear view of your software supply chain, from commit to production.</p></div>
-              <div class="heading-actions"><button class="button button-secondary" id="export-button" type="button"><span>↓</span> Export report</button><button class="button button-primary" id="scan-button" type="button"><span>▶</span> Run security scan</button></div>
+              <div class="heading-actions"><button class="button button-secondary" id="export-button" type="button"><span>↓</span> Export report</button><button class="button button-primary" id="scan-button" type="button"><span>▶</span> Run local scan</button></div>
             </div>
             <div class="stats-grid">
               <article class="stat-card"><div class="stat-top"><span>OPEN FINDINGS</span><span class="stat-icon icon-findings">⌕</span></div><div class="stat-value" id="stat-findings">—</div><div class="stat-foot"><span class="severity-mini"><i class="dot dot-critical"></i><b id="critical-count">—</b> critical</span><span class="stat-separator">·</span><span><b id="high-count">—</b> high</span><span class="stat-spacer"></span><span class="stat-trend">ACTIVE</span></div></article>
-              <article class="stat-card"><div class="stat-top"><span>RISK SCORE</span><span class="stat-icon icon-risk">⌁</span></div><div class="stat-value"><span id="stat-risk">—</span><small class="value-out-of">/ 100</small></div><div class="stat-foot"><span class="risk-tag"><i></i> Needs attention</span><span class="stat-spacer"></span><span class="muted-foot">weighted by severity</span></div></article>
+              <article class="stat-card"><div class="stat-top"><span>RISK SCORE</span><span class="stat-icon icon-risk">⌁</span></div><div class="stat-value"><span id="stat-risk">—</span><small class="value-out-of">/ 100</small></div><div class="stat-foot"><span class="risk-tag" id="risk-tag"><i></i><span id="risk-label">Not scanned</span></span><span class="stat-spacer"></span><span class="muted-foot">weighted by severity</span></div></article>
               <article class="stat-card"><div class="stat-top"><span>INVENTORY COMPONENTS</span><span class="stat-icon icon-components">◈</span></div><div class="stat-value"><span id="stat-components">—</span></div><div class="stat-foot"><span class="component-foot"><span class="component-dot"></span> Manifest-based SBOM</span><span class="stat-spacer"></span><span class="muted-foot">CycloneDX 1.5</span></div></article>
               <article class="stat-card"><div class="stat-top"><span>PIPELINE STATUS</span><span class="stat-icon icon-pipeline">⟳</span></div><div class="stat-value status-value"><span class="status-pulse"></span><span id="stat-pipeline">—</span></div><div class="stat-foot"><span class="pipeline-foot">Last run <b id="last-run">—</b></span><span class="stat-spacer"></span><span class="run-id">#<span id="run-number">—</span></span></div></article>
             </div>
@@ -81,18 +81,18 @@
               <div class="panel-heading findings-heading"><div><h2>Findings to review <span class="heading-count" id="findings-heading-count">—</span></h2><p>Prioritized findings from across your security checks</p></div><button class="text-link" data-go="findings" type="button">View all findings <span>→</span></button></div>
               <div class="table-wrap"><table><thead><tr><th>FINDING</th><th>SEVERITY</th><th>SOURCE</th><th>LOCATION</th><th>STATUS</th><th></th></tr></thead><tbody id="findings-table-body"><tr><td colspan="6" class="table-loading">Loading workspace findings…</td></tr></tbody></table></div>
             </article>
-            <div class="bottom-strip"><span>Protected by <strong>Sentinel</strong> <span class="shield-inline">◈</span></span><span>DEMO ENVIRONMENT <i></i></span></div>
+            <div class="bottom-strip"><span>Protected by <strong>Sentinel</strong> <span class="shield-inline">◈</span></span><span>LOCAL SCAN · PIPELINE DEMO <i></i></span></div>
           </section>
 
           <section class="page-section" id="page-findings" data-title="Findings">
-            <div class="page-heading compact-heading"><div><div class="eyebrow">SECURITY CENTER</div><h1>Findings</h1><p class="page-subtitle">Review, prioritize, and track security issues across your project.</p></div><button class="button button-primary" id="findings-scan-button" type="button"><span>▶</span> Run security scan</button></div>
+            <div class="page-heading compact-heading"><div><div class="eyebrow">SECURITY CENTER</div><h1>Findings</h1><p class="page-subtitle">Review, prioritize, and track results from local dependency and source checks.</p></div><button class="button button-primary" id="findings-scan-button" type="button"><span>▶</span> Run local scan</button></div>
             <div class="findings-toolbar"><div class="filter-group"><label class="sr-only" for="severity-filter">Filter by severity</label><select id="severity-filter"><option value="">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select><label class="sr-only" for="status-filter">Filter by status</label><select id="status-filter"><option value="">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></div><span class="results-count" id="results-count"></span></div>
             <article class="panel full-findings-panel"><div class="table-wrap"><table><thead><tr><th>FINDING</th><th>SEVERITY</th><th>SOURCE</th><th>LOCATION</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="all-findings-body"></tbody></table></div></article>
           </section>
 
           <section class="page-section" id="page-inventory" data-title="SBOM & inventory">
             <div class="page-heading compact-heading"><div><div class="eyebrow">SOFTWARE SUPPLY CHAIN</div><h1>SBOM &amp; inventory</h1><p class="page-subtitle">A machine-readable inventory generated from this project's package manifest and lockfile.</p></div><button class="button button-primary" id="download-sbom-button" type="button"><span>↓</span> Download SBOM</button></div>
-            <div class="demo-notice inventory-notice"><span class="notice-symbol">i</span><span>Manifest-derived inventory only. Containers, operating-system packages, source code, and infrastructure are not scanned.</span></div>
+            <div class="demo-notice inventory-notice"><span class="notice-symbol">i</span><span>The SBOM inventory is manifest-derived; containers, operating-system packages, and infrastructure are not included. Source checks are available from Overview or Findings.</span></div>
             <div class="stats-grid inventory-stats"><article class="stat-card"><div class="stat-top"><span>TOTAL COMPONENTS</span><span class="stat-icon icon-components">◈</span></div><div class="stat-value" id="inventory-total">—</div><div class="stat-foot"><span class="component-foot">Application + locked packages</span></div></article><article class="stat-card"><div class="stat-top"><span>SBOM STANDARD</span><span class="stat-icon icon-pipeline">⌘</span></div><div class="stat-value sbom-version">CycloneDX</div><div class="stat-foot"><span class="muted-foot">Specification version 1.5</span></div></article><article class="stat-card"><div class="stat-top"><span>PACKAGE MANAGER</span><span class="stat-icon icon-risk">⌁</span></div><div class="stat-value sbom-version">npm</div><div class="stat-foot"><span class="muted-foot">package-lock.json</span></div></article></div>
             <article class="panel inventory-panel"><div class="panel-heading"><div><h2>Included components</h2><p>Packages represented in this workspace's lockfile</p></div><span class="inventory-source">SOURCE: package-lock.json</span></div><div id="component-list" class="component-list"></div></article>
           </section>
