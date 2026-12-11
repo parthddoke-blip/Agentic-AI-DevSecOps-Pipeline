@@ -1,0 +1,4 @@
+node_modules/
+artifacts/
+data/state.json
+.DS_Store
