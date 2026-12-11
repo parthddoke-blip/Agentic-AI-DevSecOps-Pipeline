@@ -6,6 +6,7 @@ const path = require("node:path");
 const { createAppServer } = require("../server");
 const { createSbom } = require("../scripts/generate-sbom");
 const { mapAuditFindings, scanRepository, scanSource } = require("../scripts/security-scan");
+const { checkWebsite, isPublicIp, resolvePublicAddress } = require("../scripts/website-check");
 
 async function withServer(run, options = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "sentinel-test-"));
@@ -149,6 +150,81 @@ test("reports scan failures rather than persisting a success-shaped result", asy
   }, {
     scanRunner: async () => {
       throw Object.assign(new Error("npm registry unavailable"), { status: 503 });
+    }
+  });
+});
+
+test("website checks require authorization and reject non-public or non-HTTPS targets", async () => {
+  await assert.rejects(checkWebsite({ url: "https://example.com", authorized: false }), { status: 400 });
+  await assert.rejects(checkWebsite({ url: "http://example.com", authorized: true }), { status: 400 });
+  await assert.rejects(checkWebsite({ url: "https://127.0.0.1", authorized: true }), { status: 400 });
+  await assert.rejects(checkWebsite({ url: "https://example.com/path", authorized: true }), { status: 400 });
+  assert.equal(isPublicIp("127.0.0.1"), false);
+  assert.equal(isPublicIp("10.0.0.1"), false);
+  assert.equal(isPublicIp("::1"), false);
+  assert.equal(isPublicIp("93.184.216.34"), true);
+  assert.equal(isPublicIp("2606:4700:4700::1111"), true);
+  await assert.rejects(resolvePublicAddress("service.local"), { status: 400 });
+});
+
+test("website check makes only homepage and robots requests and reports passive observations", async () => {
+  const requestedPaths = [];
+  const result = await checkWebsite(
+    { url: "https://example.com", authorized: true },
+    {
+      resolvePublicAddress: async () => ({ address: "93.184.216.34", family: 4 }),
+      fetchDocument: async (url) => {
+        requestedPaths.push(url.pathname);
+        if (url.pathname === "/robots.txt") {
+          return { statusCode: 200, headers: {}, body: "User-agent: *" };
+        }
+        return {
+          statusCode: 200,
+          headers: {
+            "content-security-policy": "default-src 'self'",
+            "set-cookie": ["sid=secret; Secure; HttpOnly; SameSite=Lax"]
+          },
+          body: '<a href="/about">About</a><a href="https://other.example/">External</a>'
+        };
+      }
+    }
+  );
+  assert.deepEqual(requestedPaths, ["/", "/robots.txt"]);
+  assert.equal(result.mode, "safe-passive");
+  assert.equal(result.checks.find((check) => check.name === "HTTPS/TLS").status, "passed");
+  assert.equal(result.checks.find((check) => check.name === "Cookie flags").status, "passed");
+  assert.deepEqual(result.checks.find((check) => check.name === "Same-origin links").paths, ["/about"]);
+  assert.match(result.limits, /No redirects/);
+});
+
+test("website check does not follow redirects", async () => {
+  let requests = 0;
+  await assert.rejects(checkWebsite(
+    { url: "https://example.com", authorized: true },
+    {
+      resolvePublicAddress: async () => ({ address: "93.184.216.34", family: 4 }),
+      fetchDocument: async () => {
+        requests += 1;
+        return { statusCode: 302, headers: { location: "https://elsewhere.example/" }, body: "" };
+      }
+    }
+  ), { status: 400 });
+  assert.equal(requests, 1);
+});
+
+test("website check API passes the explicit authorization request to its runner", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/website-check`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: "https://example.com", authorized: true })
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).mode, "safe-passive");
+  }, {
+    websiteCheckRunner: async (body) => {
+      assert.deepEqual(body, { url: "https://example.com", authorized: true });
+      return { status: "completed", mode: "safe-passive" };
     }
   });
 });

@@ -3,6 +3,7 @@ const path = require("node:path");
 const http = require("node:http");
 const { createSbom } = require("./scripts/generate-sbom");
 const { scanRepository } = require("./scripts/security-scan");
+const { checkWebsite } = require("./scripts/website-check");
 
 const ROOT = __dirname;
 const STATIC_ROOT = path.join(ROOT, "public");
@@ -142,7 +143,9 @@ function readJson(request) {
 function createAppServer(options = {}) {
   const { state, persist } = createStore(options.dataFile || process.env.DATA_FILE || DEFAULT_DATA_FILE);
   const scanRunner = options.scanRunner || scanRepository;
+  const websiteCheckRunner = options.websiteCheckRunner || checkWebsite;
   let scanInFlight = false;
+  let websiteCheckInFlight = false;
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
     const pathname = url.pathname;
@@ -223,6 +226,23 @@ function createAppServer(options = {}) {
             return sendJson(response, error.status || 503, { error: `Local scan failed: ${error.message}` });
           } finally {
             scanInFlight = false;
+          }
+        }
+        if (request.method === "POST" && pathname === "/api/website-check") {
+          const remoteAddress = request.socket.remoteAddress || "";
+          if (!remoteAddress.startsWith("127.") && remoteAddress !== "::1" && !remoteAddress.startsWith("::ffff:127.")) {
+            return sendJson(response, 403, { error: "Website checks are available only from the local machine" });
+          }
+          const body = await readJson(request);
+          if (websiteCheckInFlight) return sendJson(response, 409, { error: "A website check is already running" });
+          websiteCheckInFlight = true;
+          try {
+            const result = await websiteCheckRunner(body);
+            return sendJson(response, 200, result);
+          } catch (error) {
+            return sendJson(response, error.status || 503, { error: `Website check failed: ${error.message}` });
+          } finally {
+            websiteCheckInFlight = false;
           }
         }
         if (request.method === "POST" && pathname === "/api/pipeline") {

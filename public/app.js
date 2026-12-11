@@ -227,6 +227,51 @@ async function downloadSbom() {
   }
 }
 
+function renderWebsiteCheck(result) {
+  const checks = result.checks.map((check) => {
+    let detail = escapeHtml(check.detail || "");
+    if (check.headers) {
+      detail = `<ul class="website-detail-list">${check.headers.map((header) =>
+        `<li><span>${escapeHtml(header.name)}</span><strong>${header.present ? "Present" : "Missing"}</strong></li>`
+      ).join("")}</ul>`;
+    } else if (check.cookies) {
+      const { count, missingSecure, missingHttpOnly, missingSameSite } = check.cookies;
+      detail = count
+        ? `<p>${count} cookie(s): ${missingSecure} missing Secure, ${missingHttpOnly} missing HttpOnly, ${missingSameSite} missing SameSite.</p>`
+        : "<p>No cookies were set by the homepage.</p>";
+    } else if (check.paths) {
+      detail = check.paths.length
+        ? `<ul class="website-link-list">${check.paths.map((path) => `<li>${escapeHtml(path)}</li>`).join("")}</ul>`
+        : "<p>No same-origin homepage links were listed.</p>";
+    }
+    return `<div class="website-result-row"><div><strong>${escapeHtml(check.name)}</strong><span class="website-result-detail">${detail}</span></div><span class="website-status ${escapeHtml(check.status)}">${escapeHtml(check.status.replaceAll("_", " "))}</span></div>`;
+  }).join("");
+  $("#website-results").innerHTML = `
+    <div class="panel-heading"><div><h2>Check results</h2><p>${escapeHtml(result.target)} · ${escapeHtml(new Date(result.checkedAt).toLocaleString())}</p></div><span class="local-chip">PASSIVE CHECK</span></div>
+    ${checks}
+    <p class="website-limits">${escapeHtml(result.limits)}</p>`;
+}
+
+async function runWebsiteCheck(event) {
+  event.preventDefault();
+  const button = $("#website-check-button");
+  setBusy(button, true, "Checking…");
+  $("#website-results").innerHTML = '<div class="empty-state">Checking authorized HTTPS endpoints…</div>';
+  try {
+    const result = await (await api("/api/website-check", {
+      method: "POST",
+      body: JSON.stringify({ url: $("#website-url").value.trim(), authorized: $("#website-authorized").checked })
+    })).json();
+    renderWebsiteCheck(result);
+    toast("Safe website check completed. Review results manually.");
+  } catch (error) {
+    $("#website-results").innerHTML = `<div class="empty-state website-error">${escapeHtml(error.message)}</div>`;
+    toast(`Website check failed: ${error.message}`, true);
+  } finally {
+    setBusy(button, false);
+  }
+}
+
 function openReport() {
   const summary = state.dashboard?.summary;
   if (!summary) return toast("Dashboard data is not available yet.", true);
@@ -268,10 +313,11 @@ function navigate(page) {
 function initialize() {
   $("#current-date").textContent = new Intl.DateTimeFormat("en", { month: "short", day: "2-digit", year: "numeric" }).format(new Date()).toUpperCase();
   const initialPage = window.location.hash.slice(1);
-  navigate(["overview", "findings", "inventory", "pipeline", "triage"].includes(initialPage) ? initialPage : "overview");
+  navigate(["overview", "findings", "website-check", "inventory", "pipeline", "triage"].includes(initialPage) ? initialPage : "overview");
   refreshDashboard();
   $("#scan-button").addEventListener("click", (event) => runWorkflow("/api/scans", event.currentTarget, "Scanning…"));
   $("#findings-scan-button").addEventListener("click", (event) => runWorkflow("/api/scans", event.currentTarget, "Scanning…"));
+  $("#website-check-form").addEventListener("submit", runWebsiteCheck);
   $("#pipeline-run-button").addEventListener("click", (event) => runWorkflow("/api/pipeline", event.currentTarget, "Running…"));
   $("#refresh-button").addEventListener("click", refreshDashboard);
   $("#export-button").addEventListener("click", openReport);
