@@ -6,7 +6,7 @@ const path = require("node:path");
 const { createAppServer } = require("../server");
 const { createSbom } = require("../scripts/generate-sbom");
 const { mapAuditFindings, scanRepository, scanSource } = require("../scripts/security-scan");
-const { checkWebsite, isPublicIp, resolvePublicAddress } = require("../scripts/website-check");
+const { checkWebsite, formatHttpsRequestError, isPublicIp, resolvePublicAddress } = require("../scripts/website-check");
 
 async function withServer(run, options = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "sentinel-test-"));
@@ -165,6 +165,16 @@ test("website checks require authorization and reject non-public or non-HTTPS ta
   assert.equal(isPublicIp("93.184.216.34"), true);
   assert.equal(isPublicIp("2606:4700:4700::1111"), true);
   await assert.rejects(resolvePublicAddress("service.local"), { status: 400 });
+});
+
+test("website check reports actionable HTTPS connection failure reasons", () => {
+  const certificateError = formatHttpsRequestError({ code: "ERR_TLS_CERT_ALTNAME_INVALID" });
+  assert.equal(certificateError.status, 502);
+  assert.match(certificateError.message, /ERR_TLS_CERT_ALTNAME_INVALID/);
+  assert.match(certificateError.message, /does not match the hostname/);
+
+  const networkError = formatHttpsRequestError({ code: "ECONNRESET" });
+  assert.match(networkError.message, /proxy or firewall/);
 });
 
 test("website check makes only homepage and robots requests and reports passive observations", async () => {
