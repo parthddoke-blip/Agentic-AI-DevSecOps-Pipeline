@@ -22,7 +22,7 @@ Select **Run local scan** to perform:
 
 No API key is needed. The scan does not install or update packages, exploit findings, contact an application target, or change source files. If npm/registry access is unavailable, the scan fails visibly instead of reporting a false success.
 
-Select **Website check** to run a small, passive configuration check against a public HTTPS origin that you own or are explicitly authorized to test. It makes only two HTTPS `GET` requests (the homepage and `/robots.txt`), checks common response-security headers and cookie flags, and lists up to five same-origin homepage links without visiting them. It does not follow redirects, exploit vulnerabilities, submit forms, crawl pages, or change the target. Private/local IPs and custom ports are rejected, and this endpoint is available only to local-machine clients. Use it only with authorization.
+Select **Website check** to run a small, passive configuration check against a public HTTPS site that you own or are explicitly authorized to test. It makes only two HTTPS `GET` requests (the origin homepage and `/robots.txt`); paths and queries in the entered URL are ignored. It checks common response-security headers and cookie flags, and lists up to five same-origin homepage links without visiting them. It does not follow redirects, exploit vulnerabilities, submit forms, crawl pages, or change the target. Private/local IPs and custom ports are rejected, and this endpoint is available only to local-machine clients. Use it only with authorization.
 
 ## API
 

@@ -265,8 +265,9 @@ async function runWebsiteCheck(event) {
     renderWebsiteCheck(result);
     toast("Safe website check completed. Review results manually.");
   } catch (error) {
-    $("#website-results").innerHTML = `<div class="empty-state website-error">${escapeHtml(error.message)}</div>`;
-    toast(`Website check failed: ${error.message}`, true);
+    const message = error.message.replace(/^Website check failed:\s*/, "");
+    $("#website-results").innerHTML = `<div class="empty-state website-error">${escapeHtml(message)}</div>`;
+    toast(`Website check failed: ${message}`, true);
   } finally {
     setBusy(button, false);
   }

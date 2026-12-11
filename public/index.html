@@ -96,10 +96,10 @@
             <div class="pipeline-callout website-callout"><span class="callout-icon">i</span><div><strong>Safe checks only — not a penetration test.</strong><p>Only two HTTPS GET requests are made: the homepage and /robots.txt. No redirects are followed, and links are listed but not crawled. No exploit tests or changes are made.</p></div></div>
             <article class="panel website-panel">
               <form id="website-check-form" class="website-form">
-                <label for="website-url">HTTPS website origin</label>
+                <label for="website-url">HTTPS website URL</label>
                 <div class="website-form-row"><input id="website-url" name="url" type="url" placeholder="https://your-site.example" autocomplete="url" required><button class="button button-primary" id="website-check-button" type="submit"><span>▶</span> Check website</button></div>
                 <label class="authorization-check"><input id="website-authorized" type="checkbox" required><span>I own this website or have explicit permission to check it.</span></label>
-                <p class="website-hint">Public internet host only. Use the site origin (no path, custom port, or query). Results stay in this browser session.</p>
+                <p class="website-hint">Public internet host only. Paths and queries in the URL are ignored; the HTTPS origin homepage is checked. Custom ports are not supported.</p>
               </form>
             </article>
             <article class="panel website-results-panel" id="website-results" aria-live="polite">

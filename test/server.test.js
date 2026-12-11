@@ -158,7 +158,7 @@ test("website checks require authorization and reject non-public or non-HTTPS ta
   await assert.rejects(checkWebsite({ url: "https://example.com", authorized: false }), { status: 400 });
   await assert.rejects(checkWebsite({ url: "http://example.com", authorized: true }), { status: 400 });
   await assert.rejects(checkWebsite({ url: "https://127.0.0.1", authorized: true }), { status: 400 });
-  await assert.rejects(checkWebsite({ url: "https://example.com/path", authorized: true }), { status: 400 });
+  await assert.rejects(checkWebsite({ url: "https://example.com:8443", authorized: true }), { status: 400 });
   assert.equal(isPublicIp("127.0.0.1"), false);
   assert.equal(isPublicIp("10.0.0.1"), false);
   assert.equal(isPublicIp("::1"), false);
@@ -170,7 +170,7 @@ test("website checks require authorization and reject non-public or non-HTTPS ta
 test("website check makes only homepage and robots requests and reports passive observations", async () => {
   const requestedPaths = [];
   const result = await checkWebsite(
-    { url: "https://example.com", authorized: true },
+    { url: "https://example.com/account?session=private#section", authorized: true },
     {
       resolvePublicAddress: async () => ({ address: "93.184.216.34", family: 4 }),
       fetchDocument: async (url) => {
@@ -194,7 +194,9 @@ test("website check makes only homepage and robots requests and reports passive 
   assert.equal(result.checks.find((check) => check.name === "HTTPS/TLS").status, "passed");
   assert.equal(result.checks.find((check) => check.name === "Cookie flags").status, "passed");
   assert.deepEqual(result.checks.find((check) => check.name === "Same-origin links").paths, ["/about"]);
-  assert.match(result.limits, /No redirects/);
+  assert.equal(result.target, "https://example.com");
+  assert.match(result.limits, /path or query in the input URL was ignored/);
+  assert.doesNotMatch(JSON.stringify(result), /session=private/);
 });
 
 test("website check does not follow redirects", async () => {
