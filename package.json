@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "sbom": "node scripts/generate-sbom.js"
+    "sbom": "node scripts/generate-sbom.js",
+    "scan": "node scripts/run-security-scan.js"
   }
 }

@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const http = require("node:http");
 const { createSbom } = require("./scripts/generate-sbom");
+const { scanRepository } = require("./scripts/security-scan");
 
 const ROOT = __dirname;
 const STATIC_ROOT = path.join(ROOT, "public");
@@ -9,26 +10,10 @@ const DEFAULT_DATA_FILE = path.join(ROOT, "data", "state.json");
 const MAX_BODY_BYTES = 16 * 1024;
 const SEVERITIES = ["critical", "high", "medium", "low"];
 
-function clone(value) {
-  return JSON.parse(JSON.stringify(value));
-}
-
 function createStore(dataFile) {
   fs.mkdirSync(path.dirname(dataFile), { recursive: true });
   if (!fs.existsSync(dataFile)) {
     const seed = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "seed.json"), "utf8"));
-    const now = Date.now();
-    const findingAgeMinutes = [60, 120, 18 * 60, 24 * 60, 3 * 24 * 60, 6 * 24 * 60];
-    seed.findings = seed.findings.map((finding, index) => ({
-      ...finding,
-      createdAt: new Date(now - findingAgeMinutes[index] * 60_000).toISOString()
-    }));
-    seed.activities = seed.activities.map((activity, index) => ({
-      ...activity,
-      createdAt: new Date(now - [7, 24, 60, 120][index] * 60_000).toISOString()
-    }));
-    seed.lastScanAt = new Date(now - 7 * 60_000).toISOString();
-    seed.lastPipelineAt = new Date(now - 7 * 60_000).toISOString();
     fs.writeFileSync(dataFile, `${JSON.stringify(seed, null, 2)}\n`, { mode: 0o600 });
   }
   const state = JSON.parse(fs.readFileSync(dataFile, "utf8"));
@@ -37,6 +22,17 @@ function createStore(dataFile) {
     const tempPath = `${dataFile}.${process.pid}.tmp`;
     fs.writeFileSync(tempPath, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 });
     fs.renameSync(tempPath, dataFile);
+  }
+
+  if (state.schemaVersion !== 1) {
+    state.schemaVersion = 1;
+    state.findings = [];
+    state.activities = [];
+    state.lastScanAt = null;
+    state.lastPipelineAt = null;
+    state.pipelineStatus = "not_run";
+    state.scanCount = 0;
+    persist();
   }
 
   return { state, persist };
@@ -145,13 +141,15 @@ function readJson(request) {
 
 function createAppServer(options = {}) {
   const { state, persist } = createStore(options.dataFile || process.env.DATA_FILE || DEFAULT_DATA_FILE);
+  const scanRunner = options.scanRunner || scanRepository;
+  let scanInFlight = false;
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, "http://localhost");
     const pathname = url.pathname;
     try {
       if (pathname.startsWith("/api/")) {
         if (request.method === "GET" && pathname === "/api/health") {
-          return sendJson(response, 200, { status: "ok", mode: "demo" });
+          return sendJson(response, 200, { status: "ok", mode: "local-scan" });
         }
         if (request.method === "GET" && pathname === "/api/dashboard") {
           return sendJson(response, 200, makeDashboard(state));
@@ -193,21 +191,39 @@ function createAppServer(options = {}) {
         }
         if (request.method === "POST" && pathname === "/api/scans") {
           await readJson(request);
-          state.scanCount += 1;
-          state.lastScanAt = new Date().toISOString();
-          addActivity(state, "Demo scan completed", "Sample checks · no external scanners connected", "info");
-          persist();
-          return sendJson(response, 200, {
-            status: "completed",
-            mode: "demo",
-            completedAt: state.lastScanAt,
-            checks: [
-              { name: "Dependency inventory", status: "passed", detail: "Manifest inventory refreshed" },
-              { name: "SAST triage", status: "review", detail: "Sample findings shown; no source scanner connected" },
-              { name: "IaC policy", status: "passed", detail: "Sample policy gate" },
-              { name: "SBOM generation", status: "passed", detail: "CycloneDX 1.5 available" }
-            ]
-          });
+          if (scanInFlight) return sendJson(response, 409, { error: "A local security scan is already running" });
+          scanInFlight = true;
+          try {
+            const result = await scanRunner();
+            const previousFindings = new Map(state.findings.map((finding) => [finding.id, finding]));
+            const currentFindings = result.findings.map((finding) => {
+              const previous = previousFindings.get(finding.id);
+              return {
+                ...finding,
+                status: previous?.triage ? "in_progress" : "open",
+                triage: previous?.triage || null
+              };
+            });
+            const currentIds = new Set(currentFindings.map((finding) => finding.id));
+            const resolvedFindings = state.findings
+              .filter((finding) => !currentIds.has(finding.id) && finding.status !== "resolved")
+              .map((finding) => ({ ...finding, status: "resolved", resolvedAt: result.completedAt }));
+            state.findings = [...currentFindings, ...resolvedFindings];
+            state.scanCount += 1;
+            state.lastScanAt = result.completedAt;
+            addActivity(
+              state,
+              "Local security scan completed",
+              `${result.summary.findings} finding(s) · npm audit + source rules`,
+              result.summary.findings ? "warning" : "success"
+            );
+            persist();
+            return sendJson(response, 200, { ...result, findings: currentFindings });
+          } catch (error) {
+            return sendJson(response, error.status || 503, { error: `Local scan failed: ${error.message}` });
+          } finally {
+            scanInFlight = false;
+          }
         }
         if (request.method === "POST" && pathname === "/api/pipeline") {
           await readJson(request);

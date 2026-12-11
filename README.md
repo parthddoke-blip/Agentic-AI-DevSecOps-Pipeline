@@ -1,13 +1,11 @@
 # Sentinel Supply Chain
 
-A local-first DevSecOps and software supply-chain security dashboard. It brings a pipeline overview, finding triage, a dependency inventory, and a CycloneDX SBOM into one responsive interface.
-
-> **Demo mode:** scan and pipeline actions use clearly labeled sample checks. They do not execute external scanners, access a GitHub repository, deploy code, or call an AI service. Triage uses transparent local rules. Connect and configure real tools before relying on this for security decisions.
+A local-first DevSecOps and software supply-chain dashboard. It provides a responsive findings view, dependency inventory, CycloneDX SBOM, and on-demand local security checks.
 
 ## Requirements
 
 - Node.js 20 or newer
-- npm
+- npm and network access to the npm registry for dependency advisory data
 
 ## Run locally
 
@@ -15,32 +13,35 @@ A local-first DevSecOps and software supply-chain security dashboard. It brings 
 npm start
 ```
 
-Open [http://localhost:3217](http://localhost:3217). The server binds to localhost by default. To choose another port or explicitly bind elsewhere:
+Open [http://localhost:3217](http://localhost:3217). The server binds to localhost by default.
 
-```sh
-PORT=4000 npm start
-HOST=0.0.0.0 PORT=4000 npm start
-```
+Select **Run local scan** to perform:
 
-The dashboard API is served by the same process:
+- `npm audit --omit=dev` against this project's lockfile. npm contacts its configured registry for advisory data; no source files are uploaded by this check.
+- Local source rules for possible hard-coded credentials, private-key headers, dynamic code evaluation, and shell-command execution. Source files are inspected locally; detected secret values are not included in finding output.
+
+No API key is needed. The scan does not install or update packages, exploit findings, contact an application target, or change source files. If npm/registry access is unavailable, the scan fails visibly instead of reporting a false success.
+
+## API
 
 - `GET /api/health` — service status
-- `GET /api/dashboard` — summary, recent findings, and activity
+- `GET /api/dashboard` — summary, findings, and activity
 - `GET /api/findings` — findings; optional `severity` and `status` filters
-- `POST /api/findings/:id/triage` — explain and save a local heuristic triage
-- `POST /api/scans` — run the sample scan workflow
-- `POST /api/pipeline` — run the sample CI policy gates
+- `POST /api/findings/:id/triage` — save local severity-based review guidance
+- `POST /api/scans` — run dependency audit and local source rules
+- `POST /api/pipeline` — run the explicitly simulated pipeline gates
 - `GET /api/sbom` — generate a CycloneDX 1.5 SBOM from the package manifest/lockfile
 
 ## Development and validation
 
 ```sh
 npm test
+npm run scan
 npm run sbom
 ```
 
-`npm run sbom` writes `artifacts/sbom.json`. The generated inventory includes the application and packages recorded in `package-lock.json`; it does not claim to scan container images, source code, or infrastructure. The CI workflow runs the tests, audits production dependencies, generates the SBOM, and uploads it as an artifact.
+`npm run scan` prints a JSON report and exits unsuccessfully if the scan cannot complete or detects high/critical findings. `npm run sbom` writes `artifacts/sbom.json`.
 
-## Production considerations
+## Scope and limitations
 
-This project is a functional starter, not a production security platform. The included sample findings and scan/pipeline results are illustrative. Before production use, connect maintained scanners (for example, SAST, dependency, IaC, and DAST tools), verify signed build provenance, authenticate and authorize users, protect persisted data, and review all policies and tool outputs. Do not treat heuristic triage as an AI security review or an approval to ship.
+The dependency check uses npm's advisory database. The source checks are lightweight pattern rules, not a substitute for a maintained SAST or secret-scanning product; they can miss issues and produce false positives. The pipeline view is still a simulation: it does not build, sign, or deploy artifacts. There is no DAST, container scan, IaC policy engine, hosted AI service, authentication, or multi-user authorization. Do not use this starter alone to approve production releases.

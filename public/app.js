@@ -51,8 +51,16 @@ function renderDashboard(dashboard) {
   $("#critical-count").textContent = summary.severityCounts.critical;
   $("#high-count").textContent = summary.severityCounts.high;
   $("#stat-risk").textContent = summary.riskScore;
+  const hasScan = Boolean(summary.lastScanAt);
+  const posture = Math.max(0, 100 - summary.riskScore);
+  $("#posture-score").textContent = hasScan ? posture : "—";
+  const postureFill = $("#posture-meter-fill");
+  postureFill.className = hasScan ? posture >= 80 ? "good" : posture >= 50 ? "watch" : "risk" : "";
+  const riskTag = $("#risk-tag");
+  riskTag.classList.toggle("clear", hasScan && summary.riskScore === 0);
+  $("#risk-label").textContent = !hasScan ? "Not scanned" : summary.riskScore === 0 ? "No findings" : "Needs attention";
   $("#stat-components").textContent = summary.sbomComponents;
-  $("#stat-pipeline").textContent = summary.pipelineStatus;
+  $("#stat-pipeline").textContent = summary.pipelineStatus === "not_run" ? "not run" : summary.pipelineStatus;
   $("#last-run").textContent = relativeTime(summary.lastPipelineAt || summary.lastScanAt);
   $("#run-number").textContent = String(summary.scanCount).padStart(2, "0");
   $("#nav-finding-count").textContent = summary.openFindings;
@@ -176,7 +184,7 @@ async function runWorkflow(endpoint, button, label) {
   try {
     const result = await (await api(endpoint, { method: "POST", body: "{}" })).json();
     const message = endpoint === "/api/scans"
-      ? "Demo scan finished. No external scanners were run."
+      ? `Local scan ${result.status}: ${result.summary.findings} finding(s) from npm audit and source rules.`
       : `Demo pipeline ${result.status}. No deployment was performed.`;
     toast(message);
     await refreshDashboard();
@@ -222,15 +230,15 @@ async function downloadSbom() {
 function openReport() {
   const summary = state.dashboard?.summary;
   if (!summary) return toast("Dashboard data is not available yet.", true);
-  $("#modal-body").textContent = `This local demo snapshot contains ${summary.openFindings} open sample findings and ${summary.sbomComponents} manifest-based package components. No external scanner or AI service contributed to this report.`;
+  $("#modal-body").textContent = `This workspace contains ${summary.openFindings} open findings and ${summary.sbomComponents} manifest-based components. Run a local scan to check npm advisories and source rules. Triage remains a local heuristic, not an AI verdict.`;
   $("#modal-backdrop").hidden = false;
 }
 
 function downloadReport() {
   const report = {
     generatedAt: new Date().toISOString(),
-    mode: "demo",
-    disclaimer: "Sample findings and local heuristics only. No external scanners or AI service were connected.",
+    mode: "local-scan",
+    disclaimer: "Findings come from npm audit and limited local source rules after a scan is run. Triage is heuristic; the pipeline view remains simulated.",
     summary: state.dashboard.summary,
     findings: state.findings,
     activities: state.dashboard.activities
