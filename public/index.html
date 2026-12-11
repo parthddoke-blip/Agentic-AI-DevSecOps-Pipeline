@@ -24,6 +24,7 @@
         <nav class="navigation" aria-label="Main navigation">
           <a class="nav-link active" href="#overview" data-page="overview"><span class="nav-icon">◫</span>Overview</a>
           <a class="nav-link" href="#findings" data-page="findings"><span class="nav-icon">⌕</span>Findings<span class="nav-count" id="nav-finding-count">—</span></a>
+          <a class="nav-link" href="#website-check" data-page="website-check"><span class="nav-icon">◎</span>Website check</a>
           <a class="nav-link" href="#inventory" data-page="inventory"><span class="nav-icon">◈</span>SBOM &amp; inventory</a>
           <a class="nav-link" href="#pipeline" data-page="pipeline"><span class="nav-icon">⟳</span>Pipeline</a>
         </nav>
@@ -88,6 +89,22 @@
             <div class="page-heading compact-heading"><div><div class="eyebrow">SECURITY CENTER</div><h1>Findings</h1><p class="page-subtitle">Review, prioritize, and track results from local dependency and source checks.</p></div><button class="button button-primary" id="findings-scan-button" type="button"><span>▶</span> Run local scan</button></div>
             <div class="findings-toolbar"><div class="filter-group"><label class="sr-only" for="severity-filter">Filter by severity</label><select id="severity-filter"><option value="">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select><label class="sr-only" for="status-filter">Filter by status</label><select id="status-filter"><option value="">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></div><span class="results-count" id="results-count"></span></div>
             <article class="panel full-findings-panel"><div class="table-wrap"><table><thead><tr><th>FINDING</th><th>SEVERITY</th><th>SOURCE</th><th>LOCATION</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="all-findings-body"></tbody></table></div></article>
+          </section>
+
+          <section class="page-section" id="page-website-check" data-title="Website check">
+            <div class="page-heading compact-heading"><div><div class="eyebrow">AUTHORIZED WEB CHECK</div><h1>Website check</h1><p class="page-subtitle">A small, passive HTTPS configuration check for a site you own or are authorized to test.</p></div></div>
+            <div class="pipeline-callout website-callout"><span class="callout-icon">i</span><div><strong>Safe checks only — not a penetration test.</strong><p>Only two HTTPS GET requests are made: the homepage and /robots.txt. No redirects are followed, and links are listed but not crawled. No exploit tests or changes are made.</p></div></div>
+            <article class="panel website-panel">
+              <form id="website-check-form" class="website-form">
+                <label for="website-url">HTTPS website origin</label>
+                <div class="website-form-row"><input id="website-url" name="url" type="url" placeholder="https://your-site.example" autocomplete="url" required><button class="button button-primary" id="website-check-button" type="submit"><span>▶</span> Check website</button></div>
+                <label class="authorization-check"><input id="website-authorized" type="checkbox" required><span>I own this website or have explicit permission to check it.</span></label>
+                <p class="website-hint">Public internet host only. Use the site origin (no path, custom port, or query). Results stay in this browser session.</p>
+              </form>
+            </article>
+            <article class="panel website-results-panel" id="website-results" aria-live="polite">
+              <div class="empty-state">Enter an authorized HTTPS website to see the results.</div>
+            </article>
           </section>
 
           <section class="page-section" id="page-inventory" data-title="SBOM & inventory">
