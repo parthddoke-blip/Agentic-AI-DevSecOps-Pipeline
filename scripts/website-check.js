@@ -153,17 +153,16 @@ async function checkWebsite(input, options = {}) {
   if (
     target.protocol !== "https:" ||
     target.username || target.password ||
-    target.port && target.port !== "443" ||
-    target.pathname !== "/" ||
-    target.search || target.hash
+    target.port && target.port !== "443"
   ) {
-    throw Object.assign(new Error("Use an HTTPS origin only, without credentials, custom ports, paths, or query strings"), { status: 400 });
+    throw Object.assign(new Error("Use an HTTPS website URL without credentials or a custom port"), { status: 400 });
   }
 
+  const originUrl = new URL(target.origin);
   const resolve = options.resolvePublicAddress || resolvePublicAddress;
   const fetchDocument = options.fetchDocument || requestHttpsDocument;
-  const address = await resolve(target.hostname);
-  const homepage = await fetchDocument(target, address);
+  const address = await resolve(originUrl.hostname);
+  const homepage = await fetchDocument(originUrl, address);
   if (homepage.statusCode >= 300 && homepage.statusCode < 400) {
     throw Object.assign(new Error("The target redirects; redirects are not followed by this safe check"), { status: 400 });
   }
@@ -176,7 +175,7 @@ async function checkWebsite(input, options = {}) {
     ["Referrer-Policy", "referrer-policy"],
     ["Permissions-Policy", "permissions-policy"]
   ].map(([name, key]) => ({ name, present: Boolean(headers[key]) }));
-  const robots = await fetchDocument(new URL("/robots.txt", target), address);
+  const robots = await fetchDocument(new URL("/robots.txt", originUrl), address);
   const robotsAvailable = robots.statusCode >= 200 && robots.statusCode < 300;
 
   return {
@@ -201,9 +200,9 @@ async function checkWebsite(input, options = {}) {
         status: robotsAvailable ? "info" : "not_found",
         detail: robotsAvailable ? "Public robots.txt endpoint responded" : `Public robots.txt endpoint returned HTTP ${robots.statusCode}`
       },
-      { name: "Same-origin links", status: "info", paths: findSameOriginLinks(homepage.body, target) }
+      { name: "Same-origin links", status: "info", paths: findSameOriginLinks(homepage.body, originUrl) }
     ],
-    limits: "Only HTTPS GET requests to the homepage and /robots.txt were made. No redirects, link crawling, exploit tests, or state-changing requests."
+    limits: "Only HTTPS GET requests to the origin homepage and /robots.txt were made. Any path or query in the input URL was ignored. No redirects, link crawling, exploit tests, or state-changing requests."
   };
 }
 
