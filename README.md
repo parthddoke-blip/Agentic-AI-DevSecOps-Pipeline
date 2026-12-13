@@ -227,6 +227,11 @@ The project includes CycloneDX SBOM generation.
 
 The SBOM provides an inventory of application dependencies and software components.
 
+Generation reads `package.json` and `package-lock.json`. The lockfile is required
+to produce a complete dependency inventory; if it is missing, generation stops
+with an error instead of writing an incomplete SBOM. Automated tests cover both
+the missing-lockfile failure and successful generation from locked components.
+
 Generate the SBOM:
 
 ```bash

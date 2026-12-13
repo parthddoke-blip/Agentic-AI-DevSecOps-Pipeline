@@ -81,14 +81,15 @@ function createSbom(manifest, lockfile, generatedAt = new Date()) {
   };
 }
 
-function generateSbom() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-  const lockPath = path.join(root, "package-lock.json");
-  const lockfile = fs.existsSync(lockPath)
-    ? JSON.parse(fs.readFileSync(lockPath, "utf8"))
-    : { packages: {} };
+function generateSbom(projectRoot = root) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(projectRoot, "package.json"), "utf8"));
+  const lockPath = path.join(projectRoot, "package-lock.json");
+  if (!fs.existsSync(lockPath)) {
+    throw new Error("Cannot generate SBOM: package-lock.json is required for a complete dependency inventory.");
+  }
+  const lockfile = JSON.parse(fs.readFileSync(lockPath, "utf8"));
   const sbom = createSbom(manifest, lockfile);
-  const outputPath = path.join(root, "artifacts", "sbom.json");
+  const outputPath = path.join(projectRoot, "artifacts", "sbom.json");
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, `${JSON.stringify(sbom, null, 2)}\n`);
   return outputPath;
