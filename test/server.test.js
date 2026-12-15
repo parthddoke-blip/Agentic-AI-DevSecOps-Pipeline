@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { createAppServer } = require("../server");
-const { createSbom } = require("../scripts/generate-sbom");
+const { createSbom, generateSbom } = require("../scripts/generate-sbom");
 const { mapAuditFindings, scanRepository, scanSource } = require("../scripts/security-scan");
 const { checkWebsite, formatHttpsRequestError, isPublicIp, makePinnedLookup, resolvePublicAddress } = require("../scripts/website-check");
 
@@ -320,6 +320,34 @@ test("SBOM includes the root application and resolved lockfile components", () =
   assert.equal(sbom.metadata.component.name, "demo-app");
   assert.equal(sbom.components[0].name, "safe-lib");
   assert.deepEqual(sbom.dependencies.at(-1).dependsOn, ["safe-lib@2.1.0"]);
+});
+
+test("SBOM generation fails when the lockfile is missing", (context) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "sentinel-sbom-"));
+  context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  fs.writeFileSync(
+    path.join(directory, "package.json"),
+    JSON.stringify({ name: "demo-app", version: "1.0.0" })
+  );
+
+  assert.throws(() => generateSbom(directory), /package-lock\.json is required/);
+});
+
+test("SBOM generation writes inventory from the package lockfile", (context) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "sentinel-sbom-"));
+  context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  fs.writeFileSync(
+    path.join(directory, "package.json"),
+    JSON.stringify({ name: "demo-app", version: "1.0.0" })
+  );
+  fs.writeFileSync(
+    path.join(directory, "package-lock.json"),
+    JSON.stringify({ packages: { "node_modules/safe-lib": { name: "safe-lib", version: "2.1.0" } } })
+  );
+
+  const outputPath = generateSbom(directory);
+  const sbom = JSON.parse(fs.readFileSync(outputPath, "utf8"));
+  assert.equal(sbom.components[0].name, "safe-lib");
 });
 
 test("serves the dashboard with a restrictive content security policy", async () => {
