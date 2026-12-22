@@ -67,7 +67,7 @@ jobs:
       - name: Upload ZAP Report Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zap-report
+          name: zap-baseline-report
           path: report_*.*
 
   dependency-validation:
