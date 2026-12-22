@@ -17,7 +17,7 @@
       "severity": "CRITICAL",
       "file": "config.js",
       "line": 12,
-      "code": "const apiKey = 'mock_live_key_1234567890abcdef12345678';",
+      "code": "const apiKey = 'REDACTED_API_KEY_FOR_TESTING';",
       "evidence": "Hardcoded live API key found in source code.",
       "exploitability": "Critical (Credential exposure)"
     }
