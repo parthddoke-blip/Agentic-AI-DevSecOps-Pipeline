@@ -10,7 +10,7 @@ const SOURCE_EXTENSIONS = new Set([
   ".tf", ".ts", ".tsx", ".yaml", ".yml"
 ]);
 const SKIP_DIRECTORIES = new Set([
-  ".cache", ".git", ".next", "artifacts", "build", "coverage", "dist", "node_modules", "target", "vendor", "venv"
+  ".cache", ".git", ".next", "artifacts", "build", "coverage", "dist", "node_modules", "target", "vendor", "venv", "__pycache__"
 ]);
 
 const SOURCE_RULES = [

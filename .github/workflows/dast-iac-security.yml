@@ -56,16 +56,15 @@ jobs:
           target: 'http://localhost:3217'
           fail_action: false
           allow_issue_writing: false
-        continue-on-error: true
-
-      - name: Overwrite ZAP Failure
-        run: exit 0
 
       - name: Upload ZAP Report Artifact
         uses: actions/upload-artifact@v4
         with:
           name: zap-report
-          path: zap-report.json
+          path: |
+            report_json.json
+            report_md.md
+            report_html.html
 
   dependency-validation:
     name: Dependency Validation & Trivy Scan
