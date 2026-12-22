@@ -35,6 +35,9 @@ jobs:
   dast-scan:
     name: Dynamic Application Security Testing (OWASP ZAP)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -53,19 +56,10 @@ jobs:
       - name: Run OWASP ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.12.0
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           target: 'http://localhost:3217'
           fail_action: false
-          allow_issue_writing: false
-          artifact_name: zap_scan
-
-      - name: Upload ZAP Report Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: zap-report
-          path: |
-            report_json.json
-            report_md.md
-            report_html.html
+          allow_issue_writing: true
 
   dependency-validation:
     name: Dependency Validation & Trivy Scan
