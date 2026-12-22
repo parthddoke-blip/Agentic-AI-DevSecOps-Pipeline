@@ -1,0 +1,25 @@
+{
+  "tool": "semgrep",
+  "findings": [
+    {
+      "tool": "semgrep",
+      "rule_id": "javascript.express.security.audit.xss.direct-response-write.direct-response-write",
+      "severity": "HIGH",
+      "file": "server.js",
+      "line": 42,
+      "code": "res.send('Hello ' + req.query.name);",
+      "evidence": "Unsanitized user input from req.query.name is directly written to HTTP response.",
+      "exploitability": "High (Reflected XSS)"
+    },
+    {
+      "tool": "semgrep",
+      "rule_id": "generic.secrets.security.api-key-leak",
+      "severity": "CRITICAL",
+      "file": "config.js",
+      "line": 12,
+      "code": "const apiKey = 'mock_live_key_1234567890abcdef12345678';",
+      "evidence": "Hardcoded live API key found in source code.",
+      "exploitability": "Critical (Credential exposure)"
+    }
+  ]
+}
