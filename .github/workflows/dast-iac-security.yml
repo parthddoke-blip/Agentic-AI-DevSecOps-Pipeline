@@ -55,6 +55,7 @@ jobs:
         with:
           target: 'http://localhost:3217'
           fail_action: false
+          allow_issue_writing: false
 
       - name: Upload ZAP Report Artifact
         uses: actions/upload-artifact@v4
