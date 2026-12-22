@@ -38,6 +38,7 @@ jobs:
     permissions:
       contents: read
       issues: write
+      pull-requests: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
