@@ -61,6 +61,7 @@ jobs:
           target: 'http://localhost:3217'
           fail_action: false
           allow_issue_writing: true
+          artifact_name: zap-baseline-report
         continue-on-error: true
 
       - name: Upload ZAP Report Artifact
