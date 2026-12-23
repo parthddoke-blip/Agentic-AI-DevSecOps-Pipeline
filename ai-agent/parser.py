@@ -80,42 +80,23 @@ class SASTParser:
         return SASTParser.deduplicate_and_prioritize(findings)
 
     @staticmethod
-    def parse_zap_report(zap_data: Dict[str, Any]) -> List[NormalizedFinding]:
-        findings = []
-        # ZAP baseline scan typically uses a structure where findings are under site[].alerts[]
-        sites = zap_data.get("site", [])
-        for site in sites:
-            alerts = site.get("alerts", [])
-            for alert in alerts:
-                # Map ZAP risk/reliability levels
-                risk = alert.get("risk", "Medium")
-                severity_map = {
-                    "High": "HIGH",
-                    "Medium": "MEDIUM",
-                    "Low": "LOW",
-                    "Informational": "INFO"
-                }
-                severity = severity_map.get(risk, "MEDIUM")
-                
-                finding_id = f"ZAP-{alert.get('pluginId')}-{alert.get('alert')}"
-                finding_id = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', finding_id)
-                
-                # ZAP might report multiple instances, take the first one for location
-                instances = alert.get("instances", [])
-                location = instances[0] if instances else {}
-                file_path = location.get("uri", "unknown_url")
-                
-                finding = NormalizedFinding(
-                    finding_id=finding_id,
-                    source_tool="ZAP",
-                    rule_id=str(alert.get("pluginId")),
-                    severity=severity,
-                    file_path=file_path,
-                    line_number=None, # ZAP alerts don't have line numbers
-                    code_snippet=None,
-                    evidence=redact_sensitive_data(alert.get("desc", "No description")),
-                    affected_component=file_path,
-                    exploitability_indicator=alert.get("otherInfo", "Unknown")
-                )
-                findings.append(finding)
-        return findings
+    def deduplicate_and_prioritize(findings: List[NormalizedFinding]) -> List[NormalizedFinding]:
+        # Deduplicate based on finding_id
+        seen = set()
+        unique_findings = []
+        for f in findings:
+            if f.finding_id not in seen:
+                seen.add(f.finding_id)
+                unique_findings.append(f)
+
+        # Prioritize by severity weights
+        severity_weights = {
+            "CRITICAL": 5,
+            "HIGH": 4,
+            "MEDIUM": 3,
+            "LOW": 2,
+            "INFO": 1
+        }
+        
+        unique_findings.sort(key=lambda x: severity_weights.get(x.severity, 0), reverse=True)
+        return unique_findings
