@@ -23,22 +23,25 @@ jobs:
         run: pip install checkov
 
       - name: Run Checkov IaC Scan
-        run: checkov -d iac/ --output json --output-file checkov-report.json || true
+        run: |
+          mkdir -p artifacts
+          checkov -d iac/ --output json --output-file artifacts/checkov-report.json --soft-fail
         shell: bash
 
       - name: Upload Checkov Report Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: checkov-report
-          path: checkov-report.json
+          path: artifacts/checkov-report.json
+          if-no-files-found: error
+          retention-days: 14
 
   dast-scan:
     name: Dynamic Application Security Testing (OWASP ZAP)
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: write
-      pull-requests: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -54,21 +57,47 @@ jobs:
           node server.js &
           npx wait-on http://localhost:3217 --timeout 30000
 
+      - name: Prepare ZAP report directory
+        run: |
+          mkdir -p artifacts
+          chmod a+w "$GITHUB_WORKSPACE" artifacts
+
       - name: Run OWASP ZAP Baseline Scan
-        uses: zaproxy/action-baseline@v0.12.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          target: 'http://localhost:3217'
-          fail_action: false
-          allow_issue_writing: true
-          artifact_name: zap-baseline-report
-        continue-on-error: true
+        run: |
+          if docker run --rm \
+              --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
+              --network host \
+              ghcr.io/zaproxy/zaproxy:stable \
+              zap-baseline.py \
+              -t http://localhost:3217 \
+              -J artifacts/zap-report.json \
+              -w artifacts/zap-report.md \
+              -r artifacts/zap-report.html; then
+            zap_status=0
+          else
+            zap_status=$?
+          fi
+          if [ ! -s artifacts/zap-report.json ]; then
+            echo "::error::ZAP did not produce its JSON report"
+            exit 1
+          fi
+          jq -e 'type == "object"' artifacts/zap-report.json > /dev/null
+          if [ "$zap_status" -gt 2 ]; then
+            echo "::error::ZAP scanner failed with exit code $zap_status"
+            exit "$zap_status"
+          fi
+          if [ "$zap_status" -ne 0 ]; then
+            echo "ZAP completed with findings (exit code $zap_status); uploading the report."
+          fi
 
       - name: Upload ZAP Report Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: zap-report
-          path: report_*.*
+          path: artifacts/zap-report.json
+          if-no-files-found: error
+          retention-days: 14
 
   dependency-validation:
     name: Dependency Validation & Trivy Scan
@@ -88,17 +117,23 @@ jobs:
       - name: Run Unit Tests
         run: npm test
 
+      - name: Prepare report directory
+        run: mkdir -p artifacts
+
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@master
         with:
           scan-type: 'fs'
           scan-ref: '.'
           format: 'json'
-          output: 'trivy-report.json'
+          output: 'artifacts/trivy-report.json'
           severity: 'CRITICAL,HIGH'
 
       - name: Upload Trivy Report Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: trivy-report
-          path: trivy-report.json
+          path: artifacts/trivy-report.json
+          if-no-files-found: error
+          retention-days: 14
