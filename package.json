@@ -1,0 +1,16 @@
+{
+  "name": "sentinel-supply-chain",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first DevSecOps supply-chain security dashboard",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "sbom": "node scripts/generate-sbom.js",
+    "scan": "node scripts/run-security-scan.js",
+    "scan:json": "node scripts/run-security-scan.js"
+  }
+}
