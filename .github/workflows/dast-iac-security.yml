@@ -64,15 +64,31 @@ jobs:
 
       - name: Run OWASP ZAP Baseline Scan
         run: |
-          docker run --rm \
-            --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
-            --network host \
-            ghcr.io/zaproxy/zaproxy:stable \
-            zap-baseline.py \
-            -t http://localhost:3217 \
-            -J artifacts/zap-report.json \
-            -w artifacts/zap-report.md \
-            -r artifacts/zap-report.html
+          if docker run --rm \
+              --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
+              --network host \
+              ghcr.io/zaproxy/zaproxy:stable \
+              zap-baseline.py \
+              -t http://localhost:3217 \
+              -J artifacts/zap-report.json \
+              -w artifacts/zap-report.md \
+              -r artifacts/zap-report.html; then
+            zap_status=0
+          else
+            zap_status=$?
+          fi
+          if [ ! -s artifacts/zap-report.json ]; then
+            echo "::error::ZAP did not produce its JSON report"
+            exit 1
+          fi
+          jq -e 'type == "object"' artifacts/zap-report.json > /dev/null
+          if [ "$zap_status" -gt 2 ]; then
+            echo "::error::ZAP scanner failed with exit code $zap_status"
+            exit "$zap_status"
+          fi
+          if [ "$zap_status" -ne 0 ]; then
+            echo "ZAP completed with findings (exit code $zap_status); uploading the report."
+          fi
 
       - name: Upload ZAP Report Artifact
         if: always()

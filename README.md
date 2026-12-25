@@ -243,6 +243,9 @@ the JSON report. Since `insecure_fixture.tf` intentionally contains
 misconfigurations for training, Checkov findings are report-only; this scan is
 not production IaC approval.
 
+The ZAP baseline workflow also uploads its JSON report. Alert exit codes are
+report-only, while scanner errors and missing or invalid reports fail the job.
+
 ### Source Code Checks
 
 Local pattern-based checks identify potential:
