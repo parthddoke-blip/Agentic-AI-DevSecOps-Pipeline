@@ -236,6 +236,13 @@ dependency and source-rule findings in the report summary.
 
 Uses npm audit to identify known vulnerabilities in project dependencies.
 
+### Infrastructure Scanning
+
+The Checkov workflow scans both Terraform demonstration fixtures and uploads
+the JSON report. Since `insecure_fixture.tf` intentionally contains
+misconfigurations for training, Checkov findings are report-only; this scan is
+not production IaC approval.
+
 ### Source Code Checks
 
 Local pattern-based checks identify potential:

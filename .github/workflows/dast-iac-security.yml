@@ -25,7 +25,7 @@ jobs:
       - name: Run Checkov IaC Scan
         run: |
           mkdir -p artifacts
-          checkov -d iac/ --output json --output-file artifacts/checkov-report.json
+          checkov -d iac/ --output json --output-file artifacts/checkov-report.json --soft-fail
         shell: bash
 
       - name: Upload Checkov Report Artifact
@@ -42,8 +42,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: write
-      pull-requests: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -59,24 +57,22 @@ jobs:
           node server.js &
           npx wait-on http://localhost:3217 --timeout 30000
 
-      - name: Run OWASP ZAP Baseline Scan
-        uses: zaproxy/action-baseline@v0.12.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          target: 'http://localhost:3217'
-          fail_action: false
-          allow_issue_writing: true
-          artifact_name: zap-baseline-raw-report
-
-      - name: Normalize ZAP JSON report
-        if: always()
+      - name: Prepare ZAP report directory
         run: |
           mkdir -p artifacts
-          if [ ! -f report_json.json ]; then
-            echo "::error::ZAP did not produce report_json.json"
-            exit 1
-          fi
-          cp report_json.json artifacts/zap-report.json
+          chmod a+w "$GITHUB_WORKSPACE" artifacts
+
+      - name: Run OWASP ZAP Baseline Scan
+        run: |
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
+            --network host \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+            -t http://localhost:3217 \
+            -J artifacts/zap-report.json \
+            -w artifacts/zap-report.md \
+            -r artifacts/zap-report.html
 
       - name: Upload ZAP Report Artifact
         if: always()
