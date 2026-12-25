@@ -61,12 +61,32 @@ The intended pipeline follows this sequence:
 Agentic-AI-DevSecOps-Pipeline/
 │
 ├── .github/
+│   ├── dependabot.yml
 │   └── workflows/
-│       └── ci.yml
+│       ├── ci.yml
+│       └── dast-iac-security.yml
 │
 ├── data/
 │   ├── seed.json
 │   └── state.json
+│
+├── ai-agent/
+│   ├── parser.py
+│   ├── run_demo.py
+│   ├── schemas.py
+│   ├── test_generator.py
+│   └── triage.py
+│
+├── docs/
+│   └── red-team-lab-guide.md
+│
+├── iac/
+│   ├── insecure_fixture.tf
+│   └── secure_fixture.tf
+│
+├── opa/
+│   ├── pipeline.rego
+│   └── pipeline_test.rego
 │
 ├── public/
 │   ├── app.js
@@ -75,11 +95,13 @@ Agentic-AI-DevSecOps-Pipeline/
 │
 ├── scripts/
 │   ├── generate-sbom.js
+│   ├── generate-build-metadata.js
 │   ├── run-security-scan.js
 │   ├── security-scan.js
 │   └── website-check.js
 │
 ├── test/
+│   ├── build-metadata.test.js
 │   └── server.test.js
 │
 ├── Dockerfile
@@ -90,8 +112,6 @@ Agentic-AI-DevSecOps-Pipeline/
 ├── README.md
 └── server.js
 ```
-
-Additional directories will be introduced as the team integrates the AI agent, OPA policies, DAST, IaC scanning, and dashboard modules.
 
 ## Requirements
 
@@ -177,17 +197,22 @@ The CI workflow is designed to execute:
 - Automated unit testing.
 - Local security scanning.
 - CycloneDX SBOM generation.
-- SBOM artifact upload.
+- Security report and SBOM artifact upload.
 - Docker image building.
+- Container runtime health verification.
+- OPA policy evaluation after validation and build.
 
 ### Workflow Triggers
 
 The workflow supports:
 
 - Push events to the main branch.
-- Push events to feature branches.
 - Pull requests targeting main.
 - Manual execution through GitHub Actions.
+
+The CI workflow is split into dependent `validate` and `build` jobs. The Docker
+build, container health check and container SBOM generation run only after
+tests and the local security checks complete successfully.
 
 ### Security Practices
 
@@ -201,6 +226,11 @@ The workflow supports:
 ## Security Scanning
 
 The current application includes local security checks.
+
+The security runner writes a machine-readable report to
+`artifacts/security-report.json`. A failed scan is represented with
+`status: "failed"` and an error object, while a completed scan distinguishes
+dependency and source-rule findings in the report summary.
 
 ### Dependency Scanning
 
@@ -220,6 +250,9 @@ These checks are preliminary security checks, not a replacement for comprehensiv
 ### Website Configuration Check
 
 The application includes a passive HTTPS configuration check for authorized public websites.
+
+The container runtime check starts the built image, waits for
+`/api/health`, and fails the workflow if the application never becomes ready.
 
 ## Software Bill of Materials (SBOM)
 
@@ -249,6 +282,23 @@ syft sentinel-supply-chain:sbom -o cyclonedx-json=artifacts/container-sbom.cdx.j
 The CI workflow uploads both files together as the `cyclonedx-sboms` artifact.
 The container inventory reflects the image built in that workflow run.
 
+The local security report is uploaded separately as the `security-report`
+artifact, even when the scan exits with an error.
+
+The `build-metadata` artifact contains `artifacts/build-metadata.json` with the
+commit SHA, SHA-tagged image reference, workflow run ID and URL, run attempt,
+and report artifact/file names. The DAST/IaC workflow uploads reports under
+the stable artifact names `checkov-report`, `zap-report`, and `trivy-report`.
+These report artifacts are retained for 14 days.
+
+## OPA Policy Gate
+
+The CI policy job tests and evaluates `opa/pipeline.rego` against the security
+report and build metadata artifacts. It denies the run if the scan did not
+complete, the report contains a high or critical finding, or the image tag and
+build metadata do not match the workflow commit SHA. The JSON decision is
+uploaded as the `opa-result` artifact; a denied decision fails the policy job.
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
@@ -276,6 +326,12 @@ Run security checks:
 npm run scan
 ```
 
+Generate the machine-readable security report:
+
+```bash
+npm run scan:json
+```
+
 Generate SBOM:
 
 ```bash
@@ -297,6 +353,9 @@ Member 1 development branch:
 ```text
 feature/cicd-pipeline
 ```
+
+The `main` branch requires a pull request, one teammate approval, and passing
+`validate`, `build`, `policy`, Checkov, Trivy, and ZAP checks before merging.
 
 Team members should:
 
@@ -321,17 +380,23 @@ Team members should:
 
 This project is under active development.
 
-The existing application provides a local security dashboard, dependency auditing, lightweight source checks, passive website configuration checks, CycloneDX SBOM generation, and a simulated pipeline view.
+The existing application provides a local security dashboard, dependency
+auditing, lightweight source checks, passive website configuration checks,
+machine-readable security scan reports, CycloneDX SBOM generation, Docker
+runtime validation, and a simulated pipeline view. The repository also includes
+initial AI triage, Checkov fixtures, OWASP ZAP and Trivy workflow integration,
+DAST/IaC configuration modules, and a CI OPA policy gate. The remote `main`
+branch requires pull requests, one approval, and passing validation, build,
+policy, Checkov, Trivy and ZAP status checks.
 
 The following capabilities are planned or undergoing integration:
 
-- Complete Docker build and runtime validation.
+- Complete dependent CI and release stages.
 - Automated artifact signing and verification using Cosign.
-- Dedicated SAST integration.
+- Dedicated Semgrep and Trivy enforcement policy.
 - Agentic AI vulnerability triage.
 - Automated security test generation.
-- OPA-based deployment enforcement.
-- DAST and IaC scanning.
+- Deployment integration beyond the CI OPA policy gate.
 - Automated dependency remediation.
 - Unified security reporting and dashboard integration.
 

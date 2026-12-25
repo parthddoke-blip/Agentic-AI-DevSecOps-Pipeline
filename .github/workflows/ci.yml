@@ -34,6 +34,7 @@ jobs:
           name: security-report
           path: artifacts/security-report.json
           if-no-files-found: error
+          retention-days: 14
       - name: Generate CycloneDX SBOM
         run: npm run sbom
 
@@ -81,5 +82,84 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: cyclonedx-sboms
-          path: artifacts/*.json
+          path: |
+            artifacts/sbom.cdx.json
+            artifacts/container-sbom.cdx.json
           if-no-files-found: error
+          retention-days: 14
+      - name: Generate build metadata
+        run: node scripts/generate-build-metadata.js
+      - name: Upload build metadata
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: build-metadata
+          path: artifacts/build-metadata.json
+          if-no-files-found: error
+          retention-days: 14
+
+  policy:
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Download security report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: security-report
+          path: artifacts/security-report
+      - name: Download build metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-metadata
+          path: artifacts/build-metadata
+      - name: Set up OPA
+        uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
+        with:
+          version: 1.9.0
+      - name: Test OPA policy
+        run: opa test opa/ --verbose
+      - name: Evaluate deployment policy
+        run: |
+          mkdir -p artifacts
+          jq -n \
+            --arg expectedCommitSha "$GITHUB_SHA" \
+            --slurpfile securityReport artifacts/security-report/security-report.json \
+            --slurpfile buildMetadata artifacts/build-metadata/build-metadata.json \
+            '{
+              expectedCommitSha: $expectedCommitSha,
+              securityReport: $securityReport[0],
+              buildMetadata: $buildMetadata[0]
+            }' > artifacts/opa-input.json
+          opa eval \
+            --format=json \
+            --data opa/pipeline.rego \
+            --input artifacts/opa-input.json \
+            'data.pipeline.deny' \
+            > artifacts/opa-evaluation.json
+          allowed="$(opa eval \
+            --format=raw \
+            --data opa/pipeline.rego \
+            --input artifacts/opa-input.json \
+            'data.pipeline.allow')"
+          jq \
+            --argjson allowed "$allowed" \
+            --arg evaluatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '.result[0].expressions[0].value as $denials |
+              {
+                status: (if $allowed then "allowed" else "denied" end),
+                allowed: $allowed,
+                denials: $denials,
+                evaluatedAt: $evaluatedAt
+              }' \
+            artifacts/opa-evaluation.json > artifacts/opa-result.json
+          cat artifacts/opa-result.json
+          jq -e '.allowed == true' artifacts/opa-result.json > /dev/null
+      - name: Upload OPA policy result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: opa-result
+          path: artifacts/opa-result.json
+          if-no-files-found: error
+          retention-days: 14
