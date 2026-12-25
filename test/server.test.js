@@ -278,6 +278,18 @@ test("source rules detect risky code and ignore excluded generated directories",
   assert.ok(result.findings.every((finding) => !finding.description.includes(secret)));
 });
 
+test("source rules ignore redacted or synthetic credential examples", (context) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "sentinel-placeholder-scan-"));
+  context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  fs.writeFileSync(
+    path.join(directory, "sample.json"),
+    `{"code":"const apiKey = 'REDACTED_API_KEY_FOR_TESTING';"}\n`
+  );
+
+  const result = scanSource(directory);
+  assert.equal(result.findings.length, 0);
+});
+
 test("maps npm audit advisories into findings without exposing advisory URLs", () => {
   const findings = mapAuditFindings({
     vulnerabilities: {

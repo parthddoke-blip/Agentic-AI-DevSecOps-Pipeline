@@ -102,7 +102,10 @@ function scanSource(root) {
       for (let index = 0; index < lines.length; index += 1) {
         rule.pattern.lastIndex = 0;
         if (!rule.pattern.test(lines[index])) continue;
-        if (rule.id === "hardcoded-credential" && /example|placeholder|change[-_ ]?me|replace[-_ ]?me/i.test(lines[index])) continue;
+        if (
+          rule.id === "hardcoded-credential" &&
+          /example|placeholder|change[-_ ]?me|replace[-_ ]?me|redacted|mock|fake|sample|testing/i.test(lines[index])
+        ) continue;
         const fingerprint = crypto
           .createHash("sha256")
           .update(`${rule.id}:${relativePath}:${index + 1}`)
