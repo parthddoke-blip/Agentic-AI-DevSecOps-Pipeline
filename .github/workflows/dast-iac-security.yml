@@ -1,36 +1,23 @@
-name: DAST, IaC & Dependency Security Pipeline
+name: DAST and IaC Security Scan
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   iac-scan:
-    name: Infrastructure as Code Security Scan (Checkov)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install Checkov
-        run: pip install checkov
-
       - name: Run Checkov IaC Scan
-        run: checkov -d iac/ --output json --output-file checkov-report.json || true
-        shell: bash
-
-      - name: Upload Checkov Report Artifact
-        uses: actions/upload-artifact@v4
+        uses: bridgecrewio/checkov-action@master
         with:
-          name: checkov-report
-          path: checkov-report.json
+          framework: terraform
+          output_format: cli
 
   dast-scan:
     name: Dynamic Application Security Testing (OWASP ZAP)
@@ -46,7 +33,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
       - name: Install Dependencies & Start App
         run: |
@@ -58,7 +45,7 @@ jobs:
         uses: zaproxy/action-baseline@v0.12.0
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          target: 'http://localhost:3217'
+          target: "http://localhost:3217"
           fail_action: false
           allow_issue_writing: true
           artifact_name: zap-baseline-report
@@ -80,7 +67,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
       - name: Install Dependencies
         run: npm ci
@@ -91,11 +78,11 @@ jobs:
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@master
         with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'json'
-          output: 'trivy-report.json'
-          severity: 'CRITICAL,HIGH'
+          scan-type: "fs"
+          scan-ref: "."
+          format: "json"
+          output: "trivy-report.json"
+          severity: "CRITICAL,HIGH"
 
       - name: Upload Trivy Report Artifact
         uses: actions/upload-artifact@v4
