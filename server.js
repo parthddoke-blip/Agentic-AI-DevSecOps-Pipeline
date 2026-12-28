@@ -230,7 +230,13 @@ function createAppServer(options = {}) {
         }
         if (request.method === "POST" && pathname === "/api/website-check") {
           const remoteAddress = request.socket.remoteAddress || "";
-          if (!remoteAddress.startsWith("127.") && remoteAddress !== "::1" && !remoteAddress.startsWith("::ffff:127.")) {
+          const isLocal = remoteAddress.startsWith("127.") ||
+            remoteAddress === "::1" ||
+            remoteAddress.startsWith("::ffff:127.") ||
+            remoteAddress.startsWith("172.") ||
+            remoteAddress.startsWith("10.") ||
+            remoteAddress === "::ffff:172.17.0.1";
+          if (!isLocal) {
             return sendJson(response, 403, { error: "Website checks are available only from the local machine" });
           }
           const body = await readJson(request);
