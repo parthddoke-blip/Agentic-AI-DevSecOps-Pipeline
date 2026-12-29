@@ -39,7 +39,7 @@ jobs:
         run: npm run scan:json
       - name: Upload security scan report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: security-report
           path: artifacts/security-report.json
@@ -110,7 +110,7 @@ jobs:
           fi
       - name: Upload Semgrep report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: semgrep-report
           path: artifacts/semgrep-report.json
@@ -118,7 +118,7 @@ jobs:
           retention-days: 14
       - name: Upload AI triage report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ai-triage-report
           path: artifacts/ai-triage.json
@@ -178,14 +178,14 @@ jobs:
       - name: Save tested container image
         run: docker save --output artifacts/container-image.tar sentinel-supply-chain:${{ github.sha }}
       - name: Upload tested container image
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: container-image
           path: artifacts/container-image.tar
           if-no-files-found: error
           retention-days: 1
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cyclonedx-sboms
           path: |
@@ -196,7 +196,7 @@ jobs:
       - name: Generate build metadata
         run: node scripts/generate-build-metadata.js
       - name: Upload build metadata
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-metadata
           path: artifacts/build-metadata.json
@@ -269,7 +269,7 @@ jobs:
               verifiedAt: $verifiedAt
             }' > artifacts/release-metadata.json
       - name: Upload signature verification evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cosign-verification
           path: |
@@ -370,7 +370,7 @@ jobs:
           jq -e '.allowed == true' artifacts/opa-release-result.json > /dev/null
       - name: Upload release policy result
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-gate-result
           path: artifacts/opa-release-result.json
@@ -444,7 +444,7 @@ jobs:
           jq -e '.allowed == true' artifacts/opa-result.json > /dev/null
       - name: Upload OPA policy result
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: opa-result
           path: artifacts/opa-result.json
