@@ -10,7 +10,6 @@ jobs:
   iac-scan:
     runs-on: ubuntu-latest
     steps:
-<<<<<<< HEAD
       - name: Checkout Repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
@@ -36,16 +35,6 @@ jobs:
           path: artifacts/checkov-report.json
           if-no-files-found: error
           retention-days: 14
-=======
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Run Checkov IaC Scan
-        uses: bridgecrewio/checkov-action@master
-        with:
-          framework: terraform
-          output_format: cli
->>>>>>> 9e42fa8 (feat: complete supply chain security, SBOM generation, and CI pipeline setup)
 
   dast-scan:
     name: Dynamic Application Security Testing (OWASP ZAP)
@@ -73,7 +62,6 @@ jobs:
           chmod a+w "$GITHUB_WORKSPACE" artifacts
 
       - name: Run OWASP ZAP Baseline Scan
-<<<<<<< HEAD
         run: |
           if docker run --rm \
               --volume "$GITHUB_WORKSPACE:/zap/wrk/:rw" \
@@ -88,28 +76,22 @@ jobs:
           else
             zap_status=$?
           fi
+
           if [ ! -s artifacts/zap-report.json ]; then
             echo "::error::ZAP did not produce its JSON report"
             exit 1
           fi
+
           jq -e 'type == "object"' artifacts/zap-report.json > /dev/null
+
           if [ "$zap_status" -gt 2 ]; then
             echo "::error::ZAP scanner failed with exit code $zap_status"
             exit "$zap_status"
           fi
+
           if [ "$zap_status" -ne 0 ]; then
             echo "ZAP completed with findings (exit code $zap_status); uploading the report."
           fi
-=======
-        uses: zaproxy/action-baseline@v0.12.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          target: "http://localhost:3217"
-          fail_action: false
-          allow_issue_writing: true
-          artifact_name: zap-baseline-report
-        continue-on-error: true
->>>>>>> 9e42fa8 (feat: complete supply chain security, SBOM generation, and CI pipeline setup)
 
       - name: Upload ZAP Report Artifact
         if: always()
@@ -144,19 +126,11 @@ jobs:
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-<<<<<<< HEAD
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'json'
-          output: 'artifacts/trivy-report.json'
-          severity: 'CRITICAL,HIGH'
-=======
           scan-type: "fs"
           scan-ref: "."
           format: "json"
-          output: "trivy-report.json"
+          output: "artifacts/trivy-report.json"
           severity: "CRITICAL,HIGH"
->>>>>>> 9e42fa8 (feat: complete supply chain security, SBOM generation, and CI pipeline setup)
 
       - name: Upload Trivy Report Artifact
         if: always()
