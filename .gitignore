@@ -6,3 +6,4 @@ data/state.json
 __pycache__/
 .pytest_cache/
 .venv/
+cosign-linux-amd64
