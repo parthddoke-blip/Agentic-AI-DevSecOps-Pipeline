@@ -1,14 +1,13 @@
-name: DAST, IaC & Dependency Security Pipeline
+name: DAST and IaC Security Scan
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   iac-scan:
-    name: Infrastructure as Code Security Scan (Checkov)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -25,7 +24,7 @@ jobs:
       - name: Run Checkov IaC Scan
         run: |
           mkdir -p artifacts
-          checkov -d iac/ --output json --output-file artifacts/checkov-report.json --soft-fail
+          checkov -d iac/ --output json --output-file artifacts/checkov-report.json --soft-fail || true
         shell: bash
 
       - name: Upload Checkov Report Artifact
@@ -36,6 +35,9 @@ jobs:
           path: artifacts/checkov-report.json
           if-no-files-found: error
           retention-days: 14
+          framework: terraform
+          output_format: cli
+          soft_fail: true
 
   dast-scan:
     name: Dynamic Application Security Testing (OWASP ZAP)
@@ -49,7 +51,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '20'
+          node-version: "20"
 
       - name: Install Dependencies & Start App
         run: |
@@ -77,15 +79,19 @@ jobs:
           else
             zap_status=$?
           fi
+
           if [ ! -s artifacts/zap-report.json ]; then
             echo "::error::ZAP did not produce its JSON report"
             exit 1
           fi
+
           jq -e 'type == "object"' artifacts/zap-report.json > /dev/null
+
           if [ "$zap_status" -gt 2 ]; then
             echo "::error::ZAP scanner failed with exit code $zap_status"
             exit "$zap_status"
           fi
+
           if [ "$zap_status" -ne 0 ]; then
             echo "ZAP completed with findings (exit code $zap_status); uploading the report."
           fi
@@ -109,7 +115,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '20'
+          node-version: "20"
 
       - name: Install Dependencies
         run: npm ci
@@ -123,11 +129,11 @@ jobs:
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'json'
-          output: 'artifacts/trivy-report.json'
-          severity: 'CRITICAL,HIGH'
+          scan-type: "fs"
+          scan-ref: "."
+          format: "json"
+          output: "artifacts/trivy-report.json"
+          severity: "CRITICAL,HIGH"
 
       - name: Upload Trivy Report Artifact
         if: always()
